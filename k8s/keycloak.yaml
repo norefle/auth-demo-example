@@ -1,0 +1,251 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: auth-demo
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+    - name: https
+      port: 8443
+      targetPort: 8443
+  selector:
+    app: keycloak
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: auth-demo
+spec:
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.0.2
+          command: ["/opt/keycloak/bin/kc.sh"]
+          args:
+            [
+              "start",
+              "--db=postgres",
+              "--spi-login-protocol-openid-connect-legacy-logout-redirect-uri=true",
+              "--import-realm",
+            ]
+
+          env:
+            - name: KC_PROXY
+              value: "edge"
+            - name: PROXY_ADDRESS_FORWARDING
+              value: "true"
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: KC_METRICS_ENABLED
+              value: "false"
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_HOSTNAME
+              value: "https://login.auth-demo.test"
+            - name: KC_HOSTNAME_ADMIN_URL
+              value: "https://login.auth-demo.test"
+            - name: KC_DB_URL
+              value: jdbc:postgresql://postgres:5432/keycloak
+            - name: KC_DB_USERNAME
+              value: keycloak
+            - name: KC_DB_PASSWORD
+              value: keycloak
+            - name: KEYCLOAK_ADMIN
+              value: admin
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              value: admin
+            - name: KC_HTTPS_CERTIFICATE_FILE
+              value: "/opt/keycloak/data/tls/tls.crt"
+            - name: KC_HTTPS_CERTIFICATE_KEY_FILE
+              value: "/opt/keycloak/data/tls/tls.key"
+          volumeMounts:
+            - mountPath: "/opt/keycloak/data/tls/tls.crt"
+              subPath: tls.crt
+              name: tls-cert-file
+            - mountPath: "/opt/keycloak/data/tls/tls.key"
+              subPath: tls.key
+              name: tls-cert-file
+            - mountPath: "/opt/keycloak/data/import/auth-demo-realm.json"
+              subPath: auth-demo-realm.json
+              name: import-data
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: https
+              containerPort: 8443
+          readinessProbe:
+            httpGet:
+              path: /realms/master
+              port: 8080
+      volumes:
+        - name: tls-cert-file
+          secret:
+            secretName: local-cert-tls
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        - name: import-data
+          configMap:
+            name: keycloak-internal-realms
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-internal-realms
+  namespace: auth-demo
+data:
+  auth-demo-realm.json: |
+    {
+      "realm": "auth-demo-realm",
+      "enabled": true,
+      "accessTokenLifespan": 1800,
+      "actionTokenGeneratedByUserLifespan": 1800,
+      "users": [
+        {
+          "username": "demo-user",
+          "enabled": true,
+          "emailVerified": true,
+          "firstName": "Demo",
+          "lastName": "User",
+          "email": "demo@auth-demo.test",
+          "credentials": [
+            {
+              "type": "password",
+              "value": "test"
+            }
+          ],
+          "realmRoles": ["demo-user-role-realm"]
+        },
+        {
+          "username": "demo-admin",
+          "enabled": true,
+          "emailVerified": true,
+          "firstName": "Demo",
+          "lastName": "Admin",
+          "email": "admin@auth-test.test",
+          "credentials": [
+            {
+              "type": "password",
+              "value": "test"
+            }
+          ],
+          "realmRoles": ["demo-admin-role-realm"]
+        }
+      ],
+      "roles": {
+        "client": {
+          "demo-user-client": [
+            {
+              "name": "demo-user-role-client",
+              "description": "Demo User Role Client",
+              "composite": false,
+              "clientRole": true,
+              "attributes": {}
+            }
+          ]
+        },
+        "realm": [
+          {
+            "name": "demo-user-role-realm",
+            "description": "Demo User Role Realm",
+            "composite": true,
+            "composites": {
+              "realm": ["offline_access"],
+              "client": {
+                "demo-user-client": ["demo-user-role-client"]
+              }
+            },
+            "clientRole": false,
+            "attributes": {}
+          },
+          {
+            "name": "demo-admin-role-realm",
+            "description": "Demo Admin Role Realm",
+            "composite": true,
+            "composites": {
+              "realm": ["demo-user-role-realm"],
+              "client": {
+                "demo-user-client": ["demo-user-role-client"]
+              }
+            },
+            "clientRole": false,
+            "attributes": {}
+          }
+        ]
+      },
+      "clients": [
+        {
+          "clientId": "demo-admin-client",
+          "enabled": true,
+          "publicClient": false,
+          "protocolMappers": [
+            {
+              "name": "Demo Admin Client",
+              "protocol": "openid-connect",
+              "protocolMapper": "nuix-addclientrolestoscopes-mapper",
+              "consentRequired": false,
+              "config": {}
+            }
+          ],
+          "secret": "T6nUlzx4GK7UNesK",
+          "implicitFlowEnabled": false,
+          "directAccessGrantsEnabled": true,
+          "fullScopeAllowed": true,
+          "webOrigins": [],
+          "defaultClientScopes": [
+            "profile",
+            "web-origins",
+            "roles",
+            "profile",
+            "email"
+          ],
+          "optionalClientScopes": ["offline_access"]
+        },
+        {
+          "clientId": "demo-user-client",
+          "enabled": true,
+          "clientAuthenticatorType": "client-secret",
+          "baseUrl": "https://auth-demo.test",
+          "redirectUris": ["https://auth-demo.test/*"],
+          "webOrigins": ["+"],
+          "consentRequired": false,
+          "standardFlowEnabled": true,
+          "implicitFlowEnabled": true,
+          "directAccessGrantsEnabled": false,
+          "serviceAccountsEnabled": false,
+          "publicClient": true,
+          "frontchannelLogout": false,
+          "protocol": "openid-connect",
+          "attributes": {
+            "backchannel.logout.session.required": "true",
+            "backchannel.logout.revoke.offline.tokens": "false"
+          },
+          "fullScopeAllowed": true,
+          "protocolMappers": [
+            {
+              "name": "Add Client Roles to Scope",
+              "protocol": "openid-connect",
+              "protocolMapper": "nuix-addclientrolestoscopes-mapper",
+              "consentRequired": false,
+              "config": {}
+            }
+          ]
+        }
+      ]
+    }

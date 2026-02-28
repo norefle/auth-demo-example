@@ -1,0 +1,129 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: mysql-pv-volume
+  namespace: auth-demo
+  labels:
+    type: local
+spec:
+  storageClassName: manual
+  capacity:
+    storage: 10Gi
+  accessModes:
+    - ReadWriteMany
+  hostPath:
+    path: "/mount/volume"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgresql-pv-claim
+  namespace: auth-demo
+spec:
+  storageClassName: manual
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+
+---
+apiVersion: v1
+kind: Secret
+type: Opaque
+metadata:
+  name: db-password
+  namespace: auth-demo
+stringData:
+  user: root
+  password: echo!321
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-script
+  namespace: auth-demo
+data:
+  postgres-init.sh: |
+    #!/usr/bin/env bash
+
+    sleep 15
+
+    createdb keycloak 2>/dev/null
+    createuser keycloak 2>/dev/null
+
+    psql<<EOF
+    alter user keycloak with encrypted password 'keycloak';
+    grant all privileges on database keycloak to keycloak;
+    EOF
+
+    echo "* DB initialisation has been finished."
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: auth-demo
+spec:
+  # Using LoadBalancer to directly expose
+  # the service. We don't define it in the ingress config,
+  # for the protocol is TCP and can't be
+  # proxied properly via Ingress and ClusterIP type.
+  type: LoadBalancer
+  ports:
+    - port: 5432
+      protocol: TCP
+  selector:
+    app: postgres
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: auth-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:13.16-bookworm
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5432
+          lifecycle:
+            postStart:
+              exec:
+                command: ["sh", "/var/postgres-init.sh"]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-password
+                  key: password
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-password
+                  key: user
+          volumeMounts:
+            - name: postgresdata
+              mountPath: /var/lib/postgresql/data
+            - name: init-script
+              mountPath: /var/postgres-init.sh
+              subPath: postgres-init.sh
+      volumes:
+        - name: postgresdata
+          persistentVolumeClaim:
+            claimName: postgresql-pv-claim
+        - name: init-script
+          configMap:
+            name: postgres-init-script

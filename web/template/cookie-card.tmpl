@@ -1,0 +1,22 @@
+<p>Received authorised response</p>
+<table class="striped">
+    <thead data-theme="dark">
+        <tr><th scope="col">Key</th><th scope="col">Value</th></tr>
+    </thead>
+    <tbody>
+        {{ range $key, $value := .Header }}
+        <tr><td>{{ $key }}</td><td>{{ $value }}</td></tr>
+        {{ end }}
+    </tbody>
+</table>
+<table class="striped">
+    <thead data-theme="dark">
+        <tr><th scope="col">Key</th><th scope="col">Value</th></tr>
+    </thead>
+    <tbody>
+        {{ range $key, $value := .Claims }}
+        <tr><td>{{ $key }}</td><td>{{ $value }}</td></tr>
+        {{ end }}
+    </tbody>
+</table>
+<p>Signature: <pre><code>{{ .Signature }}</code></pre></p>

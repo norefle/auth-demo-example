@@ -1,0 +1,46 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: ca-issuer
+  namespace: auth-demo
+spec:
+  ca:
+    secretName: ca-key-pair
+---
+apiVersion: v1
+kind: Secret
+type: Opaque
+metadata:
+  name: keystore-password
+  namespace: auth-demo
+stringData:
+  password: changeit
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: local-cert
+  namespace: auth-demo
+spec:
+  secretName: local-cert-tls
+  isCA: false
+  usages:
+    - server auth
+    - client auth
+  commonName: "*.auth-demo.test"
+  dnsNames:
+    - "auth-demo.test"
+    - "login.auth-demo.test"
+    - "keycloak"
+
+  keystores:
+    jks:
+      create: true
+      passwordSecretRef:
+        name: keystore-password
+        key: password
+
+  issuerRef:
+    name: ca-issuer
+    kind: Issuer
+    group: cert-manager.io

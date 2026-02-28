@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="/static/img/favicon.svg" />
+  <link rel="stylesheet" href="/static/css/pico-2.0.6.min.css" />
+  <script src="/static/js/htmx-2.0.2.min.js"></script>
+
+  <title>Auth Demo :: Web</title>
+</head>
+<body>
+  <header class="container">
+      <span>Open <a href="https://login.auth-demo.test/realms/auth-demo-realm/protocol/openid-connect/auth?client_id=demo-user-client&scope=openid &response_type=code&state=opaque-and-secret&redirect_uri=https://auth-demo.test/callback">
+      keycloak</a> and login (use <kbd>demo-user</kbd>:<kbd>test</kbd>)</span>
+  </header>
+  <hr />
+  <main class="container grid">
+    <section><img src="/static/img/how-does-it-work.svg" /></section>
+    <section>
+      <article>
+        <header><kbd>/request</kbd> - Web Service Request</header>
+        <button hx-get="/request" hx-trigger="click" hx-swap="outerHTML">Check</button>
+      </article>
+      <article>
+        <header><kbd>/api/status</kbd> - Direct Worker Request (no auth)</header>
+        <button hx-get="/api/status" hx-trigger="click" hx-swap="outerHTML">Check</button>
+      </article>
+      <article>
+        <header><kbd>/internal/api/status</kbd> - Direct Worker Request (via proxy)</header>
+        <button hx-get="/internal/api/status" hx-trigger="click" hx-swap="outerHTML">Check</button>
+      </article>
+      <article>
+        <header><kbd>/sidecar/api/status</kbd> - Direct Worker Request (vid side-car proxy)</header>
+        <button hx-get="/sidecar/api/status" hx-headers='js:{"Authorization": `Bearer ${token}`}' hx-trigger="click" hx-swap="outerHTML">Check</button>
+      </article>
+      <article>
+        <header><kbd>/request/worker</kbd> - Indirect Worker Request (via web server and worker behind sidecar)</header>
+        <button hx-get="/request/worker" hx-trigger="click" hx-swap="outerHTML">Check</button>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const token = document.cookie.split("=")[1];
+  </script>
+</body>
+</html>

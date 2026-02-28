@@ -1,0 +1,21 @@
+# Copy this file and rename to ca-certificate.yaml
+# Replace <...> with the content of the certificate and
+# the key files. Make sure the "-----BEGIN ..." and "-----END ..." sections
+# Are used only once. Also make sure the indentation is aligned
+# with "-----BEGIN"
+# Content of the certificate you can find: `cat $(mkcert -CAROOT)/rootCA.pem`
+# Content of the private key you can find: `cat $(mkcert -CAROOT)/rootCA-key.pem`
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ca-key-pair
+  namespace: auth-demo
+stringData:
+  tls.crt: |
+    -----BEGIN CERTIFICATE-----
+    <BODY OF CERTIFICATE>
+    -----END CERTIFICATE-----
+  tls.key: |
+    -----BEGIN PRIVATE KEY-----
+    <BODY OF KEY>
+    -----END PRIVATE KEY-----

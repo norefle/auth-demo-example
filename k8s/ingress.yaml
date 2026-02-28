@@ -1,0 +1,55 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: auth-demo
+  namespace: auth-demo
+  labels:
+    name: ingress
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules:
+    - host: login.auth-demo.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  number: 8080
+    - host: auth-demo.test
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: external-worker
+                port:
+                  number: 8080
+          - path: /internal/api
+            pathType: Prefix
+            backend:
+              service:
+                name: proxy
+                port:
+                  number: 8080
+          - path: /sidecar/api
+            pathType: Prefix
+            backend:
+              service:
+                name: internal-worker-sidecar
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 8080
+  tls:
+    - secretName: local-cert-tls

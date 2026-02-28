@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxy
+  namespace: auth-demo
+spec:
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 4455
+  selector:
+    app: proxy
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxy
+  namespace: auth-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: proxy
+  template:
+    metadata:
+      labels:
+        app: proxy
+    spec:
+      containers:
+        - name: oathkeeper
+          image: oryd/oathkeeper:v0.40.7
+          command: ["oathkeeper"]
+          args: ["--config", "/opt/proxy/config.yaml", "serve"]
+          ports:
+            - containerPort: 4455
+          volumeMounts:
+            - mountPath: "/opt/proxy"
+              name: config-data
+      volumes:
+        - name: config-data
+          configMap:
+            name: proxy-external-rule
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: proxy-external-rule
+  namespace: auth-demo
+data:
+  config.yaml: |
+    serve:
+      proxy:
+        port: 4455
+    access_rules:
+      repositories:
+        - file:///opt/proxy/rules.yaml
+    errors:
+      fallback:
+        - json
+      handlers:
+        json:
+          enabled: true
+          config:
+            verbose: true
+        redirect:
+          enabled: true
+          config:
+            to: https://auth-demo.test/error
+    mutators:
+      header:
+        enabled: true
+        config:
+          headers:
+            X-User-Subject: "{{ .Subject }}"
+            X-User-Email: "{{ .Extra.email }}"
+            X-User-Name: "{{ .Extra.name }}"
+            X-User-Scope: "{{ .Extra.scp}}"
+      noop:
+        enabled: true
+    authorizers:
+      allow:
+        enabled: true
+      deny:
+        enabled: true
+    authenticators:
+      jwt:
+        enabled: true
+        config:
+          jwks_urls:
+            - http://keycloak:8080/realms/auth-demo-realm/protocol/openid-connect/certs
+          scope_strategy: exact
+          required_scope:
+            - profile
+            - email
+          trusted_issuers:
+            - https://login.auth-demo.test/realms/auth-demo-realm
+          allowed_algorithms:
+            - RS256
+          token_from:
+            cookie: token
+  rules.yaml: |
+    - id: internal-api
+      version: v0.40.7
+      upstream:
+        url: http://internal-worker:8080
+        preserve_host: false
+        strip_path: /internal
+      match:
+        url: https://auth-demo.test/internal/<.*>
+        methods:
+          - GET
+      authenticators:
+        - handler: jwt
+      authorizer:
+        handler: allow
+      mutators:
+        - handler: header
+      errors:
+        - handler: json
+

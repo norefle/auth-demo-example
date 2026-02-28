@@ -1,0 +1,51 @@
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: auth-demo
+build:
+  tagPolicy:
+    gitCommit:
+      variant: AbbrevTreeSha
+      ignoreChanges: false
+  local:
+    concurrency: 1
+    tryImportMissing: false
+    useDockerCLI: false
+    push: true
+  artifacts:
+    - image: auth-demo/web
+      context: web
+      docker:
+        dockerfile: Dockerfile
+    - image: auth-demo/worker
+      context: worker
+      docker:
+        dockerfile: Dockerfile
+manifests:
+  rawYaml:
+    - k8s/namespace.yaml
+    - k8s/ingress.yaml
+    - k8s/ca-certificate.yaml
+    - k8s/tls.yaml
+    - k8s/postgres.yaml
+    - k8s/keycloak.yaml
+    - k8s/web-service.yaml
+    - k8s/worker-service-external.yaml
+    - k8s/worker-service-internal.yaml
+    - k8s/worker-service-sidecar.yaml
+    - k8s/proxy.yaml
+
+deploy:
+  helm:
+    releases:
+      - name: cert-manager
+        repo: https://charts.jetstack.io
+        remoteChart: cert-manager
+        version: v1.16.1
+        setValues:
+          crds.enabled: true
+        recreatePods: true
+        namespace: cert-manager
+        createNamespace: true
+        wait: true
+  kubectl: {}

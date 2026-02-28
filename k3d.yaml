@@ -1,0 +1,29 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: auth-demo
+servers: 1
+agents: 0
+image: docker.io/rancher/k3s:v1.30.4-k3s1
+
+ports:
+  - port: 443:443
+    nodeFilters:
+      - loadbalancer
+
+registries:
+  create:
+    name: registry.test
+    host: "0.0.0.0"
+    hostPort: "5432"
+
+volumes:
+  - volume: volume:/mount/volume
+    nodeFilters:
+      - server:*
+      - agent:*
+
+options:
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true
