@@ -1,7 +1,7 @@
 # Example and PoC of auth flow architecture
 
 > Note: this is a PoC and an explanation material given as a training on auth flow architecture
-> on October 2024.
+> in October 2024.
 
 ![How it works](web/static/img/how-does-it-work.svg)
 
@@ -13,7 +13,7 @@ Requirements:
 
 - docker
 - k3d
-- mkcert or any other tool to generate and register local CA certificate
+- mkcert or any other tool to generate and register a local CA certificate
 - kubectl
 - helm
 - skaffold
@@ -35,7 +35,7 @@ $ skaffold run --default-repo=registry.test:5432
 
 ## Test
 
-Open https://auth-demo.test to see the cluster up and running and showing you the page.
+Open https://auth-demo.test to see the cluster up and running, and showing you the page.
 The rest, you can see in the main article linked above.
 
 ## Clean up
