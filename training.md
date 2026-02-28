@@ -85,7 +85,7 @@ which is a part of the standard `OAuth2` flow. In our PoC, the web service compo
 for handling it, and will proceed with further steps directly communicating with keycloak on your,
 `demo-user`, behalf to get authentication resource, i.e. `JWT` (token). The received token will be
 returned and set as a cookie in your browser. The full flow you can see here:
-[web/cmd/service.go#49](web/cmd/service.go#49)
+[web/cmd/service.go#L49](web/cmd/service.go#L49)
 
 ### Step 2: Access service with cookie
 
@@ -95,7 +95,7 @@ contains the `JWT`. In response, you receive the content of the token as a proof
 and verified request. The implementation of the full validation is out of scope for this PoC and hence,
 the signature validation hasn’t been implemented.
 (note: the main purpose of this PoC is to get rid of this steps: parsing and validating `JWT` token
-from business logic): [web/cmd/service.go#110](web/cmd/service.go#110)
+from business logic): [web/cmd/service.go#L110](web/cmd/service.go#L110)
 
 ![Web cookie](doc/step2.png)
 
@@ -113,7 +113,7 @@ As expected, we get empty response:
 
 Note: all the workers are built upon the same docker image, and the behaviour of all of them is
 the same. The only difference is the input configuration:
-[worker/cmd/service.go#69](worker/cmd/service.go#69)
+[worker/cmd/service.go#L69](worker/cmd/service.go#L69)
 
 ### Step 4: Access worker via global proxy
 
@@ -126,7 +126,7 @@ For that click on check button next to `/internal/api/status` request:
 
 First, the request goes to proxy, we use `oauthkeeper` for that, which matches the request and
 extracts the authentication and authorisation information from cookie of the request:
-[k8s/proxy.yaml#103](k8s/proxy.yaml#103)
+[k8s/proxy.yaml#L103](k8s/proxy.yaml#L103)
 If all good, it fills the headers and passes the request further to the mapped upstream service,
 worker in our case.
 
@@ -147,8 +147,8 @@ This step is pretty much similar to the step 4, but in this case we have a few c
 For that, click check button next to `/sidecar/api/status` The JavaScript will convert the cookie
 token into Authorization header and send request to service responsible for this request types.
 In our case, it’s a single pod with two containers, first one is accessible and is a proxy
-([k8s/worker-service-sidecar.yaml#41](k8s/worker-service-sidecar.yaml#41)), which then redirects
-based on the rules ([k8s/worker-service-sidecar.yaml#115](k8s/worker-service-sidecar.yaml#115))
+([k8s/worker-service-sidecar.yaml#L41](k8s/worker-service-sidecar.yaml#L41)), which then redirects
+based on the rules ([k8s/worker-service-sidecar.yaml#L115](k8s/worker-service-sidecar.yaml#L115))
 all request to the second container, which is a regular worker, which we’ve seen multiple times
 before. As a result, we see the same header received by worker as per usual:
 
@@ -167,7 +167,7 @@ Web service extracts the token from the cookie and pack it in to the Authorizati
 follow up request to the worker, i.e. service-to-service request on behalf of the user. The worker
 is used here, is the one configured with sidecar, the same we saw in step 5. After receiving response
 from the worker the web service sends it back to the user:
-[web/cmd/service.go#119](web/cmd/service.go#119)
+[web/cmd/service.go#L119](web/cmd/service.go#L119)
 
 In this example, web service could not access worker directly bypassing the user information,
 since the worker configured with a sidecar doing authorisation. Similar concepts and configuration
