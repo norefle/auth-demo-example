@@ -5,7 +5,7 @@
 
 ![How it works](web/static/img/how-does-it-work.svg)
 
-More details here: [A few ways to do auth in k8s](doc/training.md)
+More details here: [A few ways to do auth in k8s](training.md)
 
 ## Build
 
